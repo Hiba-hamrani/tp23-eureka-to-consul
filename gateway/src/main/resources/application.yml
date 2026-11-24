@@ -3,11 +3,15 @@ server:
 
 spring:
   application:
-    name: Gateway
+    name: SERVICE-GATEWAY
   cloud:
-    discovery:
-      enabled: true
-
-eureka:
-  instance:
-    hostname: localhost
+    consul:
+      host: ${CONSUL_HOST:localhost}
+      port: ${CONSUL_PORT:8500}
+      discovery:
+        service-name: ${spring.application.name}
+        health-check-path: /actuator/health
+        health-check-interval: 10s
+        prefer-ip-address: ${CONSUL_PREFER_IP:false}
+# Routes dynamiques : le bean DiscoveryClientRouteDefinitionLocator (GatewayApplication)
+# lit les services depuis Consul -> /SERVICE-CLIENT/** est routé vers lb://SERVICE-CLIENT

@@ -5,6 +5,7 @@ import com.example.car.entities.Client;
 import com.example.car.models.CarResponse;
 import com.example.car.repositories.CarRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -18,11 +19,16 @@ public class CarService {
     private CarRepository carRepository;
     @Autowired
     private RestTemplate restTemplate;
-    private final String URL = "http://localhost:8888/SERVICE-CLIENT";
+    @Value("${gateway.url}")
+    private String gatewayUrl;
+
+    private String clientUrl() {
+        return gatewayUrl + "/SERVICE-CLIENT";
+    }
 
     public List<CarResponse> findAll() {
         List<Car> cars = carRepository.findAll();
-        ResponseEntity<Client[]> response = restTemplate.getForEntity(this.URL + "/api/client", Client[].class);
+        ResponseEntity<Client[]> response = restTemplate.getForEntity(clientUrl() + "/api/client", Client[].class);
         Client[] clients = response.getBody();
         return cars.stream().map((Car car) -> mapToCarResponse(car, clients)).toList();
     }
@@ -46,7 +52,7 @@ public class CarService {
 
     public CarResponse findById(Long id) throws Exception {
         Car car = carRepository.findById(id).orElseThrow(() -> new Exception("Invalid Car Id"));
-        Client client = restTemplate.getForObject(this.URL + "/api/client/" + car.getClient_id(), Client.class);
+        Client client = restTemplate.getForObject(clientUrl() + "/api/client/" + car.getClient_id(), Client.class);
         return CarResponse.builder()
                 .id(car.getId())
                 .brand(car.getBrand())
