@@ -8,6 +8,7 @@ Ce dépôt montre la migration de la découverte de services de **Netflix Eureka
 
 - Commit 1 : état initial (Eureka)
 - Commit 2 : migration vers Consul + Docker Compose
+- Commit 3 : tests, captures et corrections Docker
 
 ## Architecture
 
@@ -71,6 +72,17 @@ spring:
    ```
 4. Ouvrir http://localhost:8500 → **Services**.
 
+### Variante utilisée pour les captures : Consul et MySQL dans Docker, services en local
+
+```powershell
+docker compose up -d --wait consul mysql
+$env:DB_PORT = "3307"
+# dans chaque service, après "mvn clean package" (8091 pour Client, 8082 pour Car, 8888 pour Gateway) :
+java -jar target\client-0.0.1-SNAPSHOT.jar --server.port=8091 --spring.cloud.consul.discovery.hostname=localhost --spring.cloud.consul.discovery.health-check-url=http://host.docker.internal:8091/actuator/health
+```
+
+Les services se joignent par `localhost`, mais Consul, qui est dans un conteneur, doit passer par `host.docker.internal` pour vérifier leur santé. Client est sur 8091 car le port 8081 était déjà utilisé sur la machine.
+
 ## Lancer avec Docker Compose
 
 ```bash
@@ -78,6 +90,7 @@ docker compose up --build
 ```
 
 Cela démarre Consul, MySQL (port 3307 sur la machine), Client, Car et Gateway.
+Si le port 8081 est pris : définir `CLIENT_PORT` (par exemple `8091`) avant la commande.
 
 ## Tests
 
@@ -89,6 +102,30 @@ Cela démarre Consul, MySQL (port 3307 sur la machine), Client, Car et Gateway.
 | http://localhost:8082/api/car | voitures avec leur client (Car → Gateway → Client) |
 
 Dans Consul, cliquer sur un service pour voir le nombre d'instances, l'état de santé et l'adresse/port.
+
+La base Car est vide au départ. Ajouter une voiture (endpoint Spring Data REST) :
+
+```bash
+curl -X POST http://localhost:8082/cars -H "Content-Type: application/json" -d '{"brand":"Dacia","model":"Logan","matricule":"12345-A-26","client_id":1}'
+```
+
+## Captures
+
+**1. Les trois services sont enregistrés dans Consul, tous en vert**
+
+![Services Consul](screenshots/1-consul-services.png)
+
+**2. Détail de SERVICE-CLIENT : une instance, health checks passing**
+
+![SERVICE-CLIENT](screenshots/2-service-client.png)
+
+**3. Gateway → Client, adresse trouvée dans Consul** (`http://localhost:8888/SERVICE-CLIENT/api/client`)
+
+![Gateway vers Client](screenshots/3-gateway-client.png)
+
+**4. Car → Gateway → Client : chaque voiture avec son client** (`http://localhost:8082/api/car`)
+
+![Car vers Client](screenshots/4-car-client.png)
 
 ## Eureka vs Consul en bref
 

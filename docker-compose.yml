@@ -1,20 +1,18 @@
 services:
   consul:
     image: hashicorp/consul:1.19
-    container_name: consul
     command: agent -dev -client=0.0.0.0
     ports:
       - "8500:8500"
 
   mysql:
     image: mysql:8.0
-    container_name: mysql
     environment:
       MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
     ports:
       - "3307:3306"   # 3307 côté machine pour ne pas gêner un MySQL local (XAMPP)
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
       interval: 5s
       retries: 20
 
@@ -29,7 +27,7 @@ services:
       CONSUL_PREFER_IP: "true"
       DB_HOST: mysql
     ports:
-      - "8081:8081"
+      - "${CLIENT_PORT:-8081}:8081"
 
   car:
     build: ./car
